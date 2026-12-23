@@ -57,6 +57,7 @@ const ct = await wc.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder
 const terug = JSON.parse(new TextDecoder().decode(await wc.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct)));
 if (terug.code !== code) throw new Error('Controle mislukt');
 const uit = JSON.stringify({ v: 1, iv: u(iv), ct: u(new Uint8Array(ct)) }) + '\n';
+if (demo) { writeFileSync(p('.geheim/proef.json'), uit); console.log('  Proefcadeau gemaakt.'); process.exit(0); }
 writeFileSync(p('public/kado.json'), uit);
 if (existsSync(p('docs'))) writeFileSync(p('docs/kado.json'), uit);
 console.log('  Verzegeld en gecontroleerd.');

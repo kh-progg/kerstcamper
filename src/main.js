@@ -101,7 +101,7 @@ function start3D() {
     }, (t) => { const a = 0.14, v = 1 / (1 - a / 2); return t < a ? (v * t * t) / (2 * a) : v * (t - a / 2); }); naarGrot();
   }
   async function naarGrot(kort = rustig) {
-    klank.motor(false); klank.strandUit(); zeg(''); $('zwart').style.opacity = 1; fase = 'grot'; document.body.classList.add('grot'); $('poort').classList.add('weg'); $('stappen').classList.remove('aan'); $('hulp').hidden = true;
+    $('overslaan').hidden = true; klank.motor(false); klank.strandUit(); zeg(''); $('zwart').style.opacity = 1; fase = 'grot'; document.body.classList.add('grot'); $('poort').classList.add('weg'); $('stappen').classList.remove('aan'); $('hulp').hidden = true;
     pak.root.visible = false; wereld.root.visible = false; lucht.visible = false; scene.background = new THREE.Color(0x03050b); scene.fog.near = 30; scene.fog.far = 85; scene.fog.color.set(0x03060d); scene.environmentIntensity = 0.1; hemi.intensity = 0.3; hemi.color.set(0x5577aa); zon.visible = false; renderer.shadowMap.autoUpdate = false; lys.root.visible = true; lys.compleet(); lys.vering.position.set(0, 0, 0); lys.vering.rotation.set(0, 0, 0); muts.visible = true; muts.position.y = 6.5; grot.root.visible = true;
     richt(); await document.fonts.load('700 40px "JetBrains Mono"', '0A').catch(() => {}); vulKaart(); $('kaart').className = 'laag meet'; zaai(); $('overslaan').hidden = false; await wacht(0.3); zwart(0, 0.8);
     await grot.open(kort, (w) => { if (w === 'kijk') zeg('Kijk eens omhoog…'); if (w === 'stil') zeg(''); if (w === 'code') { $('overslaan').hidden = true; bewaar.zet('klaar', true); $('kaart').classList.add('aan', 'code'); $('kaart').removeAttribute('aria-hidden'); } if (w === 'klaar') eind(); });
