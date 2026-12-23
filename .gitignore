@@ -1,0 +1,4 @@
+node_modules/
+.geheim/
+.DS_Store
+test/shots/

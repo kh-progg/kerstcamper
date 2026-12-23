@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Er staat een cadeau voor jullie klaar</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1f86d8">
+<meta property="og:title" content="Er staat een cadeau voor jullie klaar">
+<meta property="og:description" content="Uitpakken mag. Geluid aan.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws:">
+<link rel="icon" href="./icoon.svg" type="image/svg+xml">
+</head>
+<body>
+<canvas id="doek" aria-label="Een strand van blokjes met camper Lys"></canvas>
+<div id="zwart" aria-hidden="true"></div>
+
+<section id="poort" class="laag">
+  <div class="kop">
+    <p id="voor"></p>
+    <h1 id="titel">Er staat iets voor jullie klaar</h1>
+  </div>
+  <div class="voet">
+    <button id="uitpakken" class="blok" disabled>Even laden…</button>
+    <p class="klein" id="poorttip">Zet je geluid aan.</p>
+    <button id="direct" class="link" hidden>Direct naar de code</button>
+  </div>
+</section>
+
+<p id="zeg" role="status" aria-live="polite"></p>
+<div id="stappen" aria-hidden="true"></div>
+<button id="hulp" class="link" hidden>Laat Lys zichzelf afbouwen</button>
+<button id="overslaan" class="link" hidden>Sla over</button>
+<button id="geluid" aria-label="Geluid uit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="golf" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="kruis" d="M16.5 9.5l5 5m0-5l-5 5"/></svg></button>
+
+<section id="kaart" class="laag" aria-hidden="true">
+  <p id="proef" hidden>Proefversie. Dit is nog niet de echte code.</p>
+  <p id="soort">Jullie LEGO-cadeaukaart</p>
+  <div id="code"></div>
+  <div id="rest">
+    <button id="pin" hidden></button>
+    <div class="knoppen">
+      <button id="kopieer" class="blok">Kopieer de code</button>
+      <a id="wissel" class="blok licht" target="_blank" rel="noopener noreferrer">Inwisselen</a>
+    </div>
+    <div id="bericht"></div>
+    <button id="opnieuw" class="link">Nog een keer bouwen</button>
+  </div>
+</section>
+
+<section id="nood" class="laag" hidden></section>
+<noscript><p style="padding:2rem;font-family:sans-serif">Zet JavaScript aan om je cadeau uit te pakken.</p></noscript>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

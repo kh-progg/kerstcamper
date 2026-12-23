@@ -1,0 +1,22 @@
+{
+  "name": "kerstcamper",
+  "version": "1.0.0",
+  "description": "Een kerstcadeau van blokjes",
+  "scripts": {
+    "dev": "vite --port 5199",
+    "build": "vite build",
+    "preview": "vite preview --port 5198",
+    "verzegel": "node tools/verzegel.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/fredoka": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^8.4.5"
+  },
+  "private": true
+}
