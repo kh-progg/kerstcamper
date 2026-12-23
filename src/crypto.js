@@ -13,5 +13,5 @@ export async function openKado(sleutel) {
   const { iv, ct } = await r.json();
   const key = await crypto.subtle.importKey('raw', b64(sleutel), 'AES-GCM', false, ['decrypt']);
   const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(iv) }, key, b64(ct));
-  return JSON.parse(new TextDecoder().decode(plain));
+  return { ...JSON.parse(new TextDecoder().decode(plain)), id: iv.slice(0, 8) };
 }

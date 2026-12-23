@@ -155,7 +155,8 @@ export class Cadeau {
     this.root = this.st.bouw();
   }
   schud(t, k) { this.root.rotation.z = Math.sin(t * 34) * 0.045 * k; this.root.position.y = Math.abs(Math.sin(t * 17)) * 0.35 * k; }
-  knal() {
+  knal(rustig) {
+    if (rustig) return tween(0.4, (k) => { this.root.scale.setScalar(Math.max(0.001, 1 - k)); });
     const G = 26; return Promise.all(this.st.items.map((it) => { const v = new THREE.Vector3(it.pos.x * (2 + Math.random() * 3), 12 + Math.random() * 13, it.pos.z * (2 + Math.random() * 3) + 3); const p = it.pos.clone(); const as = new THREE.Vector3().randomDirection(), w = 3 + Math.random() * 8, q0 = it.quat.clone(), dq = new THREE.Quaternion();
       return tween(2.2, (k) => { const t = k * 2.2; it.pos.set(p.x + v.x * t, p.y + v.y * t - (G * t * t) / 2, p.z + v.z * t); it.quat.copy(dq.setFromAxisAngle(as, w * t)).multiply(q0); it.schaal = 1 - Math.max(0, k - 0.6) / 0.4; this.st.ververs(it); }, ease.lin); }));
   }

@@ -8,12 +8,12 @@ import { Lys, DELEN } from './lys.js';
 import { Spel } from './spel.js';
 import { Grot, regels } from './grot.js';
 import { tween, tik, wacht, ease, wisTweens } from './tween.js';
-import { klank, tril, start as geluidAan, demp, isStil, pauze } from './audio.js';
+import { klank, tril, start as geluidAan, demp, isStil, pauze, wek } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mobiel = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 620;
-const bewaar = { lees: (k, d) => { try { return JSON.parse(localStorage.getItem('kado.' + k)) ?? d; } catch { return d; } }, zet: (k, v) => { try { localStorage.setItem('kado.' + k, JSON.stringify(v)); } catch { /* privémodus */ } } };
+const bewaar = { lees: (k, d) => { try { return JSON.parse(localStorage.getItem('kado.' + (kado?.id || '') + k)) ?? d; } catch { return d; } }, zet: (k, v) => { try { localStorage.setItem('kado.' + (kado?.id || '') + k, JSON.stringify(v)); } catch { /* privémodus */ } } };
 let kado, fase = 'poort';
 
 function zeg(t, duur) { const e = $('zeg'); clearTimeout(zeg.t); if (!t) { e.classList.remove('aan'); return; } e.textContent = t; e.classList.add('aan'); if (duur) zeg.t = setTimeout(() => e.classList.remove('aan'), duur * 1000); }
@@ -32,7 +32,7 @@ function meetTekens() {
 async function kopieer(tekst, knop, ok) {
   const oud = knop.dataset.oud || (knop.dataset.oud = knop.textContent); let gelukt = true;
   try { await navigator.clipboard.writeText(tekst); } catch { const t = document.createElement('textarea'); t.value = tekst; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); gelukt = document.execCommand('copy'); t.remove(); }
-  klank.dingdong(); tril(20); knop.textContent = gelukt ? ok : 'Houd de code ingedrukt'; clearTimeout(knop.t); knop.t = setTimeout(() => { knop.textContent = oud; }, 2600);
+  klank.dingdong(); tril(20); knop.textContent = gelukt ? ok : 'Kopiëren lukt niet. Schrijf hem over.'; clearTimeout(knop.t); knop.t = setTimeout(() => { knop.textContent = oud; }, 2600);
 }
 $('kopieer').onclick = () => { kopieer(kado.code.trim(), $('kopieer'), 'Gekopieerd!'); feest?.(); };
 $('pin').onclick = () => kopieer(kado.pin, $('pin'), 'Pincode gekopieerd');
@@ -43,8 +43,8 @@ function nood(titel, tekst, knop) { const n = $('nood'); n.hidden = false; const
 
 // ---------- zonder 3D: zes blokjes en dan de kaart ----------
 function platteVersie() {
-  $('poort').hidden = true; document.body.classList.add('plat'); const n = $('nood'); n.hidden = false; const h = document.createElement('h2'); h.textContent = kado.voor; const p = document.createElement('p'); p.textContent = 'Lys wil op weg. Bouw haar van onder naar boven.'; const m = document.createElement('div'); m.className = 'muur';
-  const goed = ['Wielen', 'Romp', 'Ramen', 'Dak', 'Surfplank', 'Koplampen']; let i = 0; for (const t of ['Dak', 'Wielen', 'Koplampen', 'Ramen', 'Surfplank', 'Romp']) { const b = document.createElement('button'); b.className = 'blok'; b.textContent = t; b.onclick = () => { if (t !== goed[i]) { p.textContent = `Bijna. Eerst: ${goed[i].toLowerCase()}.`; return; } b.disabled = true; i++; p.textContent = i < 6 ? 'Klik! En nu?' : 'Lys is wakker.'; if (i === 6) setTimeout(() => { n.hidden = true; vulKaart(); $('kaart').className = 'laag aan code klaar'; $('kaart').removeAttribute('aria-hidden'); }, 700); }; m.append(b); } n.replaceChildren(h, p, m); $('opnieuw').onclick = () => location.reload();
+  for (const i of ['poort', 'overslaan', 'hulp', 'stappen', 'zeg']) $(i).hidden = true; document.body.classList.add('plat'); const n = $('nood'); n.hidden = false; const h = document.createElement('h2'); h.textContent = kado.voor; const p = document.createElement('p'); p.textContent = 'Lys wil op weg. Bouw haar van onder naar boven.'; const m = document.createElement('div'); m.className = 'muur';
+  const goed = ['Wielen', 'Romp', 'Ramen', 'Dak', 'Surfplank', 'Koplampen']; let i = 0; for (const t of ['Dak', 'Wielen', 'Koplampen', 'Ramen', 'Surfplank', 'Romp']) { const b = document.createElement('button'); b.className = 'blok'; b.textContent = t; b.onclick = () => { if (t !== goed[i]) { p.textContent = `Bijna. Eerst: ${goed[i].toLowerCase()}.`; return; } b.disabled = true; i++; p.textContent = i < 6 ? 'Klik! En nu?' : 'Lys is wakker.'; if (i === 6) setTimeout(() => { bewaar.zet('klaar', true); n.hidden = true; vulKaart(); $('kaart').className = 'laag aan code klaar'; $('kaart').removeAttribute('aria-hidden'); }, 700); }; m.append(b); } n.replaceChildren(h, p, m); $('opnieuw').onclick = () => location.reload();
 }
 
 // ---------- 3D ----------
@@ -69,7 +69,7 @@ function start3D() {
   const zicht = (n) => { const z = ZICHT[n](); cam.doel.set(...z.doel); cam.ri.set(...z.ri); cam.w = z.w; cam.h = z.h; cam.op = z.op; };
   const naarZicht = (n, d) => { const a = { doel: cam.doel.clone(), ri: cam.ri.clone(), w: cam.w, h: cam.h, op: cam.op }, z = ZICHT[n](); const d2 = new THREE.Vector3(...z.doel), r2 = new THREE.Vector3(...z.ri); return tween(d, (k) => { cam.doel.lerpVectors(a.doel, d2, k); cam.ri.lerpVectors(a.ri, r2, k); cam.w = a.w + (z.w - a.w) * k; cam.h = a.h + (z.h - a.h) * k; cam.op = a.op + (z.op - a.op) * k; }, ease.inuit); };
   function richt() {
-    if (fase === 'grot' || fase === 'eind') { camera.position.set(wijs.sx * 0.5, -wijs.sy * 0.3, 30); camera.lookAt(wijs.sx * 0.5, -wijs.sy * 0.3, 0); camera.updateMatrixWorld(); return; }
+    if (fase === 'grot' || fase === 'eind') { camera.position.set(0, 0, 30); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); if (grot.muur && !rustig) grot.muur.position.set(-wijs.sx * 0.5, wijs.sy * 0.3, 0); return; }
     const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const d = Math.max(cam.w / 2 / (t * camera.aspect), cam.h / 2 / t); tmp.copy(cam.ri).normalize(); tmp.x += wijs.sx * 0.05; tmp.y -= wijs.sy * 0.03; tmp.normalize(); camera.position.copy(cam.doel).addScaledVector(tmp, d); camera.lookAt(cam.doel); up.set(0, 1, 0).applyQuaternion(camera.quaternion); camera.position.addScaledVector(up, -cam.op * 2 * d * t); camera.position.y = Math.max(1.5, camera.position.y); camera.updateMatrixWorld();
   }
   const K = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
@@ -83,14 +83,14 @@ function start3D() {
   async function pakUit() {
     if (fase !== 'poort') return; fase = 'intro'; geluidAan(); $('poort').classList.add('weg'); klank.pak();
     if (!rustig) await tween(1.0, (k, t) => pak.schud(t * 1.0, t), ease.lin); klank.plof(); tril([30, 30, 60]);
-    pak.knal().then(() => { pak.root.visible = false; }); if (!rustig) for (let i = 0; i < 46; i++) klank.tik(0.5 + i * 0.055 + Math.random() * 0.05);
+    pak.knal(rustig).then(() => { pak.root.visible = false; }); if (!rustig) for (let i = 0; i < 46; i++) klank.tik(0.5 + i * 0.055 + Math.random() * 0.05);
     klank.strand(); naarZicht('spel', rustig ? 0.6 : 2.8); const al = bewaar.lees('stand', []);
     lys.root.visible = true; const y = rustig ? 0 : 16; lys.root.position.y = y; if (y) tween(1.1, (k) => { lys.root.position.y = y * (1 - k); }, ease.stuiter, 1.5).then(() => { klank.klik(0); }); zeg('');
     await wereld.verschijn(rustig); zeg('Dit is Lys. Ze moet zo op reis, maar ze is nog niet af.'); wereld.hop(); klank.kiwi(); await wacht(2.6);
     fase = 'spel'; $('stappen').classList.add('aan'); const geldig = al.length < DELEN.length ? al : []; stappen(geldig.length); spel.begin(geldig);
   }
   async function vertrek() {
-    fase = 'rit'; $('hulp').hidden = true; $('stappen').classList.remove('aan'); bewaar.zet('stand', []); zeg('En een muts. Het is tenslotte kerst.');
+    fase = 'rit'; $('hulp').hidden = true; $('stappen').classList.remove('aan'); bewaar.zet('stand', []); bewaar.zet('klaar', true); zeg('En een muts. Het is tenslotte kerst.');
     muts.visible = true; await tween(0.9, (k) => { muts.position.y = 6.5 + 14 * (1 - k); }, ease.stuiter); await wacht(0.5);
     klank.lampen(); await tween(0.5, (k) => { lys.licht(k); schemer(k * 0.12); }, ease.uit); zeg('Lys is wakker!'); klank.motor(true); await wacht(0.7); klank.toeter(); wereld.hop(undefined, 2); $('overslaan').hidden = false; await wacht(0.9);
     if (rustig) { await zwart(1, 0.5); return naarGrot(); }
@@ -109,15 +109,15 @@ function start3D() {
   function eind() { fase = 'eind'; $('overslaan').hidden = true; zeg(''); $('zwart').style.opacity = 0; $('kaart').className = 'laag aan code klaar'; $('kaart').removeAttribute('aria-hidden'); bewaar.zet('klaar', true); }
   function zaai() { grot.maat(); grot.bouwMuur(); grot.zetLys(); const W = innerWidth, H = innerHeight, m = Math.min(W, H) * 0.1, cx = liggend() ? W * 0.9 : W * 0.85, cy = liggend() ? H * 0.2 : H * 0.655; grot.zaai(meetTekens(), [[cx, cy - m, 15], [cx, cy + m, 17], [cx - m * 0.62, cy - m * 0.1, 15], [cx + m * 0.6, cy - m * 0.28, 13], [cx + m * 0.3, cy + m * 0.22, 8]]); }
   $('overslaan').onclick = () => { if (fase === 'rit') { wisTweens(); naarGrot(true); } else if (fase === 'grot') { wisTweens(); klank.grot(); grot.direct(); eind(); } };
-  $('hulp').onclick = () => { $('hulp').hidden = true; spel.zelf(); }; $('uitpakken').onclick = pakUit; $('direct').onclick = () => { geluidAan(); wisTweens(); naarGrot(true); };
+  $('hulp').onclick = () => { $('hulp').hidden = true; spel.zelf(); }; $('uitpakken').onclick = pakUit; $('direct').onclick = () => { if (fase !== 'poort') return; geluidAan(); wisTweens(); naarGrot(true); };
   $('opnieuw').onclick = () => { bewaar.zet('stand', []); location.reload(); };
 
   // --- invoer ---
-  const ray = new THREE.Raycaster(), nd = new THREE.Vector2(); let mee = 0, neer = null;
+  const ray = new THREE.Raycaster(), nd = new THREE.Vector2(); let mee = 0, neer = null, vinger = null;
   function porren(x, y) { nd.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(nd, camera); if (ray.intersectObject(lys.root, true).some((h) => !h.object.material?.isShaderMaterial)) { klank.toeter(); tween(0.5, (k, t) => { lys.vering.position.y = Math.abs(Math.sin(t * 9.42)) * 0.7 * (1 - t); }, ease.lin); return; } if (fase === 'eind' || fase === 'grot') return; if (ray.intersectObject(wereld.kiwi, true).length) { klank.kiwi(); wereld.hop(undefined, 2.4); return; } for (const s of wereld.schapen) if (ray.intersectObject(s, true).length) { klank.schaap(); wereld.hop(s, 1.6); if (++mee === 5) { wereld.schapen.forEach((q) => { q.userData.muts.visible = true; }); zeg('Mèèèh-rry Christmas!', 3); } return; } }
-  doek.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; neer = [e.clientX, e.clientY]; if (fase === 'poort') { if (!$('uitpakken').disabled) pakUit(); return; } if (fase === 'spel' && spel.neer(e.clientX, e.clientY)) { neer = null; try { doek.setPointerCapture(e.pointerId); } catch { /* al los */ } } });
-  addEventListener('pointermove', (e) => { wijs.x = (e.clientX / innerWidth) * 2 - 1; wijs.y = (e.clientY / innerHeight) * 2 - 1; spel.beweeg(e.clientX, e.clientY); if (fase === 'eind') grot.vinger(e.clientX, e.clientY); });
-  addEventListener('pointerup', (e) => { spel.los(); if (neer && fase !== 'poort' && Math.hypot(e.clientX - neer[0], e.clientY - neer[1]) < 12) porren(...neer); neer = null; }); addEventListener('pointercancel', () => { spel.sleep = null; neer = null; });
+  doek.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; vinger = e.pointerId; neer = [e.clientX, e.clientY]; if (fase === 'poort') { if (!$('uitpakken').disabled) pakUit(); return; } if (fase === 'spel' && spel.neer(e.clientX, e.clientY)) { neer = null; try { doek.setPointerCapture(e.pointerId); } catch { /* al los */ } } });
+  addEventListener('pointermove', (e) => { if (!e.isPrimary) return; wijs.x = (e.clientX / innerWidth) * 2 - 1; wijs.y = (e.clientY / innerHeight) * 2 - 1; spel.beweeg(e.clientX, e.clientY); if (fase === 'eind') grot.vinger(e.clientX, e.clientY); });
+  addEventListener('pointerup', (e) => { if (e.pointerId !== vinger) return; vinger = null; spel.los(); if (neer && fase !== 'poort' && Math.hypot(e.clientX - neer[0], e.clientY - neer[1]) < 12) porren(...neer); neer = null; }); addEventListener('pointercancel', (e) => { if (e.pointerId !== vinger) return; vinger = null; spel.sleep = null; neer = null; });
   addEventListener('keydown', (e) => { if (e.target.closest?.('button,a') && e.key === 'Enter') return; if (fase === 'spel') spel.toets(e.key); });
 
   // --- beeldlus ---
@@ -132,7 +132,7 @@ function start3D() {
     if (echt < 0.5) { traag += echt; if (++n === 80) { if (traag / n > 0.027 && dpr > 1) { dpr = Math.max(1, dpr - 0.4); renderer.setPixelRatio(dpr); maatDpr(); } n = 0; traag = 0; } }
   });
   const maatDpr = () => renderer.setSize(innerWidth, innerHeight, false);
-  document.addEventListener('visibilitychange', () => pauze(document.hidden)); doek.addEventListener('webglcontextlost', (e) => { e.preventDefault(); renderer.setAnimationLoop(null); vulKaart(); platteVersie(); });
+  document.addEventListener('visibilitychange', () => pauze(document.hidden)); addEventListener('pointerdown', wek, { capture: true }); doek.addEventListener('webglcontextlost', (e) => { e.preventDefault(); renderer.setAnimationLoop(null); if (fase === 'grot' || fase === 'eind' || fase === 'rit') { document.body.classList.add('plat'); $('zwart').style.opacity = 0; vulKaart(); eind(); $('poort').hidden = true; } else platteVersie(); });
 }
 
 // ---------- begin ----------

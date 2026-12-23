@@ -8,6 +8,7 @@ html, body { height: 100%; overflow: hidden; background: #2f97e0; color: var(--i
 [hidden] { display: none !important; }
 
 #poort { justify-content: space-between; transition: opacity .35s; }
+#poort::before { content: ''; position: absolute; inset: 0 0 45%; background: linear-gradient(rgb(4 44 104 / .72), rgb(4 44 104 / .4) 55%, transparent); z-index: -1; }
 #poort.weg { opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; }
 #poort .kop { padding-top: min(9vh, 5rem); }
 #voor { font-weight: 600; font-size: clamp(1.15rem, 4.8vw, 1.7rem); color: var(--room); text-shadow: 0 2px 10px rgb(6 40 80 / .45); min-height: 1.3em; }
@@ -38,9 +39,10 @@ body.grot #zeg { background: none; box-shadow: none; color: var(--worm); top: 50
 
 #kaart { color: var(--room); visibility: hidden; padding-top: calc(var(--boven) + min(11vh, 6rem)); overflow: hidden; }
 #kaart.meet, #kaart.aan { visibility: visible; }
+#kaart #rest { visibility: hidden; }
 #kaart #soort, #kaart #code, #kaart #rest, #kaart #proef { opacity: 0; transition: opacity 1s; }
 #kaart.code #code { opacity: 1; } #kaart.code #soort { opacity: 1; }
-#kaart.klaar #rest, #kaart.klaar #proef { opacity: 1; }
+#kaart.klaar #rest, #kaart.klaar #proef { opacity: 1; visibility: visible; }
 #kaart:not(.klaar) button, #kaart:not(.klaar) a { pointer-events: none; }
 #soort { font-weight: 500; font-size: clamp(1rem, 4.2vw, 1.3rem); color: var(--worm); margin-bottom: .5rem; }
 #code { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; line-height: 1.14; color: #e9fff8; text-shadow: 0 0 .35em rgb(80 240 210 / .55); user-select: all; -webkit-user-select: all; pointer-events: auto; white-space: pre; }

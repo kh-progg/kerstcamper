@@ -7,6 +7,7 @@ export function start() {
   if (ctx) { ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* oudere iPhone */ } // ook geluid met de stilteschakelaar aan
   ctx = new AC();
   uit = ctx.createGain(); uit.gain.value = stil ? 0 : 0.8;
   const comp = ctx.createDynamicsCompressor(); uit.connect(comp); comp.connect(ctx.destination);
@@ -21,6 +22,8 @@ export function start() {
 }
 export function demp(v) { stil = v; if (ctx) uit.gain.setTargetAtTime(v ? 0 : 0.8, ctx.currentTime, 0.05); }
 export const isStil = () => stil;
+// iOS zet geluid stil na vergrendelen of een telefoontje; de volgende tik zet het weer aan
+export function wek() { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
 export function pauze(v) { if (ctx) v ? ctx.suspend() : ctx.resume(); }
 
 function noot(f, { type = 'sine', duur = 0.3, vol = 0.2, na = 0, naar = f, echo = 0, aanzet = 0.005 } = {}) {

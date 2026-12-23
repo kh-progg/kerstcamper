@@ -12,6 +12,7 @@ const demo = process.argv.includes('--demo');
 const u = (b) => Buffer.from(b).toString('base64url');
 
 mkdirSync(p('.geheim'), { recursive: true });
+if (!existsSync(p('.geheim/sleutel')) && existsSync(p('public/kado.json'))) { console.log('  Het bestand .geheim/sleutel ontbreekt. Een nieuwe sleutel zou de verstuurde link ongeldig maken. Er is niets gewijzigd.'); process.exit(1); }
 if (!existsSync(p('.geheim/sleutel'))) writeFileSync(p('.geheim/sleutel'), u(randomBytes(32)), { mode: 0o600 });
 const sleutel = readFileSync(p('.geheim/sleutel'), 'utf8').trim();
 const bericht = JSON.parse(readFileSync(p('.geheim/bericht.json'), 'utf8'));
@@ -25,7 +26,7 @@ function vraagVerborgen(tekst) {
     stdin.resume();
     stdin.setEncoding('utf8');
     const op = (chunk) => {
-      const schoon = chunk.replace(/\u001b\[20[01]~/g, '');
+      const schoon = chunk.replace(/\u001b\[[0-9;]*[A-Za-z~]/g, '');
       for (const c of schoon) {
         if (c === '\r' || c === '\n') {
           stdin.setRawMode?.(false); stdin.pause(); stdin.off('data', op);
@@ -47,6 +48,9 @@ else {
   console.log('\n  LEGO-cadeaukaart verzegelen\n');
   code = await vraagVerborgen('  Plak de code van de cadeaukaart en druk op Enter: ');
   if (code.length < 6) { console.log('  Deze code is te kort. Er is niets gewijzigd.'); process.exit(1); }
+  code = code.replace(/\s+/g, ' ');
+  const cijfers = code.replace(/[\s-]/g, '');
+  if (!/^\d{19}$/.test(cijfers)) console.log('  Let op: een LEGO e-kaart heeft meestal 19 cijfers. Dit zijn ' + cijfers.length + ' tekens. Klopt dat niet? Druk op Ctrl+C.');
   pin = await vraagVerborgen('  Plak de pincode (geen pincode? druk op Enter): ');
 }
 
@@ -64,8 +68,10 @@ console.log('  Verzegeld en gecontroleerd.');
 
 if (!demo) {
   const git = (...a) => execFileSync('git', a, { cwd: root, stdio: 'pipe' }).toString();
+  try {
   git('add', 'public/kado.json', 'docs/kado.json');
   git('commit', '-m', 'Cadeau verzegeld', '--', 'public/kado.json', 'docs/kado.json');
   git('push');
+  } catch { console.log('  Verzegeld, maar nog niet online. Zeg dat tegen Claude.\n'); process.exit(1); }
   console.log('  Online gezet. Over 1 tot 2 minuten staat de echte code in het cadeau.\n');
 }

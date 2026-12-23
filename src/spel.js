@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { DELEN, naarSpook } from './lys.js';
 import { LOK } from './wereld.js';
 import { brick } from './bricks.js';
-import { tween, ease } from './tween.js';
+import { tween, ease, wacht } from './tween.js';
 import { klank, tril } from './audio.js';
 
 const LOKTEKST = {
@@ -32,7 +32,7 @@ export class Spel {
   }
   kandidaten() { return DELEN.filter((d) => !this.gedaan.has(d.id) && d.na.every((n) => this.gedaan.has(n))); }
   stap() {
-    this.stil = 0; this.mis = 0; this.gekozen = null;
+    this.stil = 0; this.mis = 0; this.gekozen = null; this.sleep = null; this.dubbel = null;
     for (const s of this.spoken.values()) s.removeFromParent(); this.spoken.clear();
     const k = this.kandidaten(); if (!k.length) { this.actief = false; this.leegBak(); this.blad.visible = false; this.klaar(); return; }
     for (const d of k) { const o = naarSpook(d.maak(), this.spookMat); o.position.set(...d.slot); o.scale.setScalar(1.004); o.traverse((x) => { x.renderOrder = 3; }); this.scene.add(o); this.spoken.set(d.id, o); }
@@ -47,7 +47,7 @@ export class Spel {
       tween(0.5, (q) => { it.schaal = q; }, ease.veer, 0.08 * plek + 0.1);
     });
     this.bak.sort((a, b) => a.plek - b.plek);
-    this.zeg({ 0: 'Lys mist nog wat. Pak een blokje en zet het op de oplichtende plek.', 1: 'Eén as eronder. Nu de andere.', 2: 'Ze rolt! Nu een huisje erop.', 3: 'Mooi strak. Tijd voor ramen.', 4: 'Uitzicht geregeld. Er moet nog een dak op.', 5: 'Droog én zonnepaneel. Wat hoort er nog op dat dak?', 6: 'Nog één blokje. Het belangrijkste.' }[n]);
+    this.zeg(this.opdracht = { 0: 'Lys mist nog wat. Pak een blokje en zet het op de oplichtende plek.', 1: 'Eén as eronder. Nu de andere.', 2: 'Ze rolt! Nu een huisje erop.', 3: 'Mooi strak. Tijd voor ramen.', 4: 'Uitzicht geregeld. Er moet nog een dak op.', 5: 'Droog én zonnepaneel. Wat hoort er nog op dat dak?', 6: 'Nog één blokje. Het belangrijkste.' }[n]);
   }
   leegBak() { for (const b of this.bak) b.obj.removeFromParent(); this.bak = []; }
   // plek van een vakje in de bak, in wereldcoördinaten
@@ -81,13 +81,14 @@ export class Spel {
   }
   async probeer(b, d) {
     if (this.bezig || !this.actief) return; this.sleep = null;
-    if (!b.deel) { this.mis++; this.stil = 0; klank.fout(); tril([20, 40, 20]); this.zeg(LOKTEKST[b.lok]); this.gekozen = null; tween(0.5, (k, t) => { b.wip = Math.sin(t * 26) * 0.35 * (1 - t); }, ease.lin); return; }
+    if (!b.deel) { this.mis++; this.stil = 0; klank.fout(); tril([20, 40, 20]); this.zeg(LOKTEKST[b.lok]); const st = this.gedaan.size; wacht(4.5).then(() => { if (this.actief && this.gedaan.size === st) this.zeg(this.opdracht); }); this.gekozen = null; tween(0.5, (k, t) => { b.wip = Math.sin(t * 26) * 0.35 * (1 - t); }, ease.lin); return; }
     const vorm = (x) => x.id.slice(0, 2); if (vorm(b.deel) !== vorm(d)) d = b.deel; // assen zijn uitwisselbaar
     if (b.deel.id !== d.id) { const ander = this.bak.find((x) => x.deel?.id === d.id); if (ander) ander.deel = b.deel; b.deel = d; }
     await this.plaats(b, d);
   }
   async plaats(b, d) {
-    this.bezig = true; b.vliegt = true; const o = b.obj, van = o.position.clone(), s0 = o.scale.x, r0 = o.quaternion.clone(); const doel = new THREE.Vector3(...d.slot).sub(b.midden);
+    if (this.gedaan.has(d.id)) return;
+    this.bezig = true; this.sleep = null; b.vliegt = true; const o = b.obj, van = o.position.clone(), s0 = o.scale.x, r0 = o.quaternion.clone(); const doel = new THREE.Vector3(...d.slot).sub(b.midden);
     const sp = this.spoken.get(d.id);
     await tween(this.rustig ? 0.2 : 0.42, (k) => { o.position.lerpVectors(van, doel, k); o.position.y += Math.sin(k * Math.PI) * 2.2; o.scale.setScalar(THREE.MathUtils.lerp(s0, 1, k)); o.quaternion.slerpQuaternions(r0, q0, k); }, ease.inuit);
     sp?.removeFromParent(); this.spoken.delete(d.id); o.removeFromParent(); this.bak = this.bak.filter((x) => x !== b);
@@ -124,7 +125,7 @@ export class Spel {
         o.scale.setScalar(Math.max(0.001, THREE.MathUtils.lerp(s * (s1 ? 1.12 : 1), 0.96, b.los)));
         o.rotation.set(0, (b.deel ? Math.sin(this.t * 0.9 + b.plek) * 0.5 - 0.25 : this.t * 0.8) * (1 - b.los), b.wip);
       }
-      if (this.stil > 26) { const b = this.bak.find((x) => x.deel); if (b && !this.bezig) { this.zeg('Kiwi helpt even.'); klank.kiwi(); this.wereld.hop(undefined, 2.4); this.plaats(b, b.deel); } }
+      if (this.stil > 26 && !this.sleep) { const b = this.bak.find((x) => x.deel); if (b && !this.bezig) { this.zeg('Kiwi helpt even.'); klank.kiwi(); this.wereld.hop(undefined, 2.4); this.plaats(b, b.deel); } }
     }
     let n = 0; for (const p of this.vonken) { p.v.y -= 26 * dt; p.p.addScaledVector(p.v, dt); if (p.p.y < 0.15) { p.p.y = 0.15; p.v.y *= -0.35; p.v.x *= 0.6; p.v.z *= 0.6; } p.l -= dt * 0.75; if (p.l > 0 && n < 90) { M.compose(p.p, Q.setFromEuler(E.set(p.r + p.p.x, p.r, p.p.z)), S.setScalar(Math.min(1, p.l * 3))); this.vonkMesh.setMatrixAt(n, M); this.vonkMesh.setColorAt(n, K.setHex(p.k)); n++; } }
     this.vonken = this.vonken.filter((p) => p.l > 0); this.vonkMesh.count = n; this.vonkMesh.instanceMatrix.needsUpdate = true; if (this.vonkMesh.instanceColor) this.vonkMesh.instanceColor.needsUpdate = true;
